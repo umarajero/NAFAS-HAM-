@@ -1,0 +1,116 @@
+{
+  "entities": {
+    "Personnel": {
+      "title": "Personnel",
+      "description": "Registered tuition center personnel pass profile",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "joinedDate": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "fingerprintRegistered": { "type": "boolean" },
+        "qrCodeValue": { "type": "string" },
+        "department": { "type": "string" }
+      },
+      "required": ["id", "name", "role", "email", "phone", "joinedDate", "avatarColor", "fingerprintRegistered", "qrCodeValue"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily sign-in and sign-out record for personnel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "personnelId": { "type": "string" },
+        "personnelName": { "type": "string" },
+        "personnelRole": { "type": "string" },
+        "personnelAvatarColor": { "type": "string" },
+        "date": { "type": "string" },
+        "signInTime": { "type": ["string", "null"] },
+        "signOutTime": { "type": ["string", "null"] },
+        "signInLocation": { "type": ["object", "null"] },
+        "signOutLocation": { "type": ["object", "null"] },
+        "signInMethod": { "type": ["string", "null"] },
+        "signOutMethod": { "type": ["string", "null"] },
+        "status": { "type": "string" },
+        "latenessMinutes": { "type": "integer" }
+      },
+      "required": ["id", "personnelId", "personnelName", "personnelRole", "personnelAvatarColor", "date", "status", "latenessMinutes"]
+    },
+    "LiveActivity": {
+      "title": "LiveActivity",
+      "description": "Recent check-in check-out terminal activity pulse",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "personnelName": { "type": "string" },
+        "role": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "action": { "type": "string" },
+        "method": { "type": "string" },
+        "locationName": { "type": "string" },
+        "isLate": { "type": "boolean" }
+      },
+      "required": ["id", "timestamp", "personnelName", "role", "avatarColor", "action", "method", "locationName"]
+    },
+    "CenterSettings": {
+      "title": "CenterSettings",
+      "description": "GPS geofence and timing configurations for tuition center",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "allowedRadiusMeters": { "type": "integer" },
+        "signInDeadline": { "type": "string" }
+      },
+      "required": ["name", "latitude", "longitude", "allowedRadiusMeters", "signInDeadline"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Casual or annual leave application pending super admin approval",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "personnelId": { "type": "string" },
+        "personnelName": { "type": "string" },
+        "personnelRole": { "type": "string" },
+        "type": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string" },
+        "appliedAt": { "type": "string" },
+        "adminComment": { "type": "string" },
+        "notified": { "type": "boolean" }
+      },
+      "required": ["id", "personnelId", "personnelName", "personnelRole", "type", "startDate", "endDate", "reason", "status", "appliedAt"]
+    }
+  },
+  "firestore": {
+    "personnel": {
+      "schema": { "$ref": "#/entities/Personnel" },
+      "description": "Collection of registered personnel profiles"
+    },
+    "attendance_records": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily attendance registers and check logs"
+    },
+    "live_activities": {
+      "schema": { "$ref": "#/entities/LiveActivity" },
+      "description": "Live feed log activities"
+    },
+    "settings": {
+      "schema": { "$ref": "#/entities/CenterSettings" },
+      "description": "Geofence and center location configs"
+    },
+    "leave_requests": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Leave requests with status tracking"
+    }
+  }
+}

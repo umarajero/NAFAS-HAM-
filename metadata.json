@@ -1,0 +1,6 @@
+{
+  "name": "NAFAS-HAM SmartAttend",
+  "description": "A smart, responsive digital attendance system featuring fingerprint simulation, QR code generation, and real-time location tracking for tuition center personnel.",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

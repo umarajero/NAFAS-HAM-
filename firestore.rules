@@ -1,0 +1,159 @@
+rules_version = '2';
+service cloudfirestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions for common validations
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.email.toLowerCase() == 'musaadamuisa15@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Schema Validation Helpers
+    function isValidPersonnel(p) {
+      return p.id is string && p.id.size() <= 128
+          && p.name is string && p.name.size() <= 128
+          && p.role is string && p.role.size() <= 64
+          && p.email is string && p.email.size() <= 128
+          && p.phone is string && p.phone.size() <= 64
+          && p.joinedDate is string && p.joinedDate.size() <= 32
+          && p.avatarColor is string && p.avatarColor.size() <= 128
+          && p.fingerprintRegistered is bool
+          && p.qrCodeValue is string && p.qrCodeValue.size() <= 128;
+    }
+
+    function isValidAttendanceRecord(r) {
+      return r.id is string && r.id.size() <= 128
+          && r.personnelId is string && r.personnelId.size() <= 128
+          && r.personnelName is string && r.personnelName.size() <= 128
+          && r.personnelRole is string && r.personnelRole.size() <= 64
+          && r.personnelAvatarColor is string && r.personnelAvatarColor.size() <= 128
+          && r.date is string && r.date.size() <= 32
+          && r.status is string && r.status.size() <= 32
+          && r.latenessMinutes is int;
+    }
+
+    function isValidLiveActivity(a) {
+      return a.id is string && a.id.size() <= 128
+          && a.timestamp is string && a.timestamp.size() <= 64
+          && a.personnelName is string && a.personnelName.size() <= 128
+          && a.role is string && a.role.size() <= 64
+          && a.avatarColor is string && a.avatarColor.size() <= 128
+          && a.action is string && a.action.size() <= 32
+          && a.method is string && a.method.size() <= 32
+          && a.locationName is string && a.locationName.size() <= 256;
+    }
+
+    function isValidCenterSettings(s) {
+      return s.name is string && s.name.size() <= 128
+          && s.latitude is number
+          && s.longitude is number
+          && s.allowedRadiusMeters is int
+          && s.signInDeadline is string && s.signInDeadline.size() <= 32;
+    }
+
+    function isValidLeaveRequest(l) {
+      return l.id is string && l.id.size() <= 128
+          && l.personnelId is string && l.personnelId.size() <= 128
+          && l.personnelName is string && l.personnelName.size() <= 128
+          && l.personnelRole is string && l.personnelRole.size() <= 64
+          && l.type is string && l.type.size() <= 64
+          && l.startDate is string && l.startDate.size() <= 32
+          && l.endDate is string && l.endDate.size() <= 32
+          && l.reason is string && l.reason.size() <= 1024
+          && l.status is string && l.status.size() <= 32
+          && l.appliedAt is string && l.appliedAt.size() <= 64;
+    }
+
+    // Rules for Personnel Collection
+    match /personnel/{personId} {
+      allow get: if isSignedIn() && (isSuperAdmin() || request.auth.uid == personId);
+      allow list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSignedIn() 
+                    && personId == request.auth.uid 
+                    && isValidId(personId) 
+                    && isValidPersonnel(request.resource.data)
+                    && (request.resource.data.role != 'Super Admin' || isSuperAdmin());
+      allow update: if isSignedIn() 
+                    && (
+                      isSuperAdmin() 
+                      || (
+                        personId == request.auth.uid 
+                        && isValidId(personId) 
+                        && isValidPersonnel(request.resource.data)
+                        && request.resource.data.role == resource.data.role
+                      )
+                    );
+      allow delete: if isSignedIn() && isSuperAdmin();
+    }
+
+    // Rules for Attendance Records Collection
+    match /attendance_records/{recordId} {
+      allow get, list: if isSignedIn() && (isSuperAdmin() || resource.data.personnelId == request.auth.uid);
+      allow create: if isSignedIn()
+                    && isValidId(recordId)
+                    && isValidAttendanceRecord(request.resource.data)
+                    && (isSuperAdmin() || request.resource.data.personnelId == request.auth.uid);
+      allow update: if isSignedIn()
+                    && isValidId(recordId)
+                    && isValidAttendanceRecord(request.resource.data)
+                    && (
+                      isSuperAdmin()
+                      || (
+                        resource.data.personnelId == request.auth.uid
+                        && request.resource.data.personnelId == request.auth.uid
+                      )
+                    );
+      allow delete: if isSignedIn() && isSuperAdmin();
+    }
+
+    // Rules for Live Activities Collection
+    match /live_activities/{activityId} {
+      allow get, list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSignedIn()
+                    && isValidId(activityId)
+                    && isValidLiveActivity(request.resource.data);
+      allow update: if isSignedIn() && isSuperAdmin();
+      allow delete: if isSignedIn() && isSuperAdmin();
+    }
+
+    // Rules for settings
+    match /settings/{settingsId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isSuperAdmin() && isValidId(settingsId) && isValidCenterSettings(request.resource.data);
+    }
+
+    // Rules for leave_requests
+    match /leave_requests/{requestId} {
+      allow get, list: if isSignedIn() && (isSuperAdmin() || resource.data.personnelId == request.auth.uid);
+      allow create: if isSignedIn()
+                    && isValidId(requestId)
+                    && isValidLeaveRequest(request.resource.data)
+                    && (isSuperAdmin() || (request.resource.data.personnelId == request.auth.uid && request.resource.data.status == 'Pending'));
+      allow update: if isSignedIn()
+                    && isValidId(requestId)
+                    && isValidLeaveRequest(request.resource.data)
+                    && (
+                      isSuperAdmin()
+                      || (
+                        resource.data.personnelId == request.auth.uid
+                        && request.resource.data.personnelId == request.auth.uid
+                        && resource.data.status == 'Pending'
+                        && request.resource.data.status == 'Pending'
+                      )
+                    );
+      allow delete: if isSignedIn() && isSuperAdmin();
+    }
+  }
+}

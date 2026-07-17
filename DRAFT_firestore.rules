@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloudfire store {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions for common validations
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming(database) {
+      return request.resource.data;
+    }
+
+    // Schema Validation Helpers
+    function isValidPersonnel(p) {
+      return p.id is string && p.id.size() <= 128
+          && p.name is string && p.name.size() <= 128
+          && p.role is string && p.role.size() <= 64
+          && p.joinedDate is string && p.joinedDate.size() <= 32
+          && p.avatarColor is string && p.avatarColor.size() <= 128
+          && p.fingerprintRegistered is bool
+          && p.qrCodeValue is string && p.qrCodeValue.size() <= 128;
+    }
+
+    function isValidAttendanceRecord(r) {
+      return r.id is string && r.id.size() <= 128
+          && r.personnelId is string && r.personnelId.size() <= 128
+          && r.personnelName is string && r.personnelName.size() <= 128
+          && r.personnelRole is string && r.personnelRole.size() <= 64
+          && r.personnelAvatarColor is string && r.personnelAvatarColor.size() <= 128
+          && r.date is string && r.date.size() <= 32
+          && r.status is string && r.status.size() <= 32
+          && r.latenessMinutes is int;
+    }
+
+    function isValidLiveActivity(a) {
+      return a.id is string && a.id.size() <= 128
+          && a.timestamp is string && a.timestamp.size() <= 64
+          && a.personnelName is string && a.personnelName.size() <= 128
+          && a.role is string && a.role.size() <= 64
+          && a.avatarColor is string && a.avatarColor.size() <= 128
+          && a.action is string && a.action.size() <= 32
+          && a.method is string && a.method.size() <= 32
+          && a.locationName is string && a.locationName.size() <= 256;
+    }
+
+    function isValidCenterSettings(s) {
+      return s.name is string && s.name.size() <= 128
+          && s.latitude is number
+          && s.longitude is number
+          && s.allowedRadiusMeters is int
+          && s.signInDeadline is string && s.signInDeadline.size() <= 32;
+    }
+
+    // Rules for Personnel Collection
+    match /personnel/{personId} {
+      allow read: if true;
+      allow create: if isValidId(personId) && isValidPersonnel(request.resource.data);
+      allow update: if isValidId(personId) && isValidPersonnel(request.resource.data);
+      allow delete: if true;
+    }
+
+    // Rules for Attendance Records Collection
+    match /attendance_records/{recordId} {
+      allow read: if true;
+      allow create: if isValidId(recordId) && isValidAttendanceRecord(request.resource.data);
+      allow update: if isValidId(recordId) && isValidAttendanceRecord(request.resource.data);
+      allow delete: if true;
+    }
+
+    // Rules for Live Activities Collection
+    match /live_activities/{activityId} {
+      allow read: if true;
+      allow create: if isValidId(activityId) && isValidLiveActivity(request.resource.data);
+      allow update: if isValidId(activityId) && isValidLiveActivity(request.resource.data);
+      allow delete: if true;
+    }
+
+    // Rules for settings
+    match /settings/{settingsId} {
+      allow read: if true;
+      allow write: if isValidId(settingsId) && isValidCenterSettings(request.resource.data);
+    }
+  }
+}
